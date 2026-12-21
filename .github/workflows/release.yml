@@ -1,0 +1,53 @@
+name: Release
+
+# Run when a tag such as v2.1.1 is pushed
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the module version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VER=$(grep -oP "this->version\s*=\s*'\K[^']+" core/modules/modDoliConsigne.class.php)
+          echo "tag=$TAG module=$VER"
+          if [ "$TAG" != "$VER" ]; then
+            echo "::error::Tag $TAG differs from module version $VER"
+            exit 1
+          fi
+
+      - name: Build the zip (top folder doliconsigne/)
+        run: |
+          mkdir -p /tmp/pkg/doliconsigne
+          rsync -a --exclude='.git' --exclude='.github' ./ /tmp/pkg/doliconsigne/
+          (cd /tmp/pkg && zip -qr "$GITHUB_WORKSPACE/module_doliconsigne-${GITHUB_REF_NAME#v}.zip" doliconsigne)
+
+      - name: Release notes from ChangeLog.md
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          awk -v v="$VER" '/^## /{p=($2==v)} p' ChangeLog.md > notes.md
+          [ -s notes.md ] || echo "Release $VER" > notes.md
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ZIP="module_doliconsigne-${GITHUB_REF_NAME#v}.zip"
+          # Read by Dolibarr to announce a new version (url_last_version)
+          printf '%s' "${GITHUB_REF_NAME#v}" > version.txt
+          # The release may already exist when it was created by hand on GitHub
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ZIP" version.txt --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ZIP" version.txt \
+              --title "DoliConsigne ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          fi
