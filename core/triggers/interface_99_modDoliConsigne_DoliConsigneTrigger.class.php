@@ -39,7 +39,7 @@ class InterfaceDoliConsigneTrigger extends DolibarrTriggers
 		$this->name = preg_replace('/^Interface/i', '', get_class($this));
 		$this->family = 'doliconsigne';
 		$this->description = 'DoliConsigne triggers';
-		$this->version = '2.1.6';
+		$this->version = '2.1.7';
 		$this->picto = 'fa-recycle';
 	}
 

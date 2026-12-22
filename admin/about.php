@@ -55,7 +55,15 @@ $linkback = '<a href="'.DOL_URL_ROOT.'/admin/modules.php?restore_lastsearch_valu
 print load_fiche_titre($langs->trans('DoliConsigneSetup'), $linkback, 'title_setup');
 print dol_get_fiche_head(doliconsigneAdminPrepareHead(), 'about', $langs->trans('DoliConsigne'), 0, 'fa-recycle');
 
+// Same order as Dolibarr: README-la_LA.md, README-la.md, then README.md
 $readme = dol_buildpath('/doliconsigne/README.md', 0);
+foreach (array($langs->defaultlang, substr($langs->defaultlang, 0, 2)) as $code) {
+	$translated = dol_buildpath('/doliconsigne/README-'.$code.'.md', 0);
+	if (file_exists($translated)) {
+		$readme = $translated;
+		break;
+	}
+}
 if (file_exists($readme)) {
 	print dolMd2Html(file_get_contents($readme));
 }
