@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.1.7
+- README in French (README-fr.md), shown in Dolibarr to users in French. The English README is brought up to date.
+
 ## 2.1.6
 - The version check of the module list announces a new release of DoliConsigne.
 
