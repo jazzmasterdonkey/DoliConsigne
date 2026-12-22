@@ -44,7 +44,7 @@ class modDoliConsigne extends DolibarrModules
 		$this->name = preg_replace('/^mod/i', '', get_class($this));
 		$this->description = 'DoliConsigneDesc';
 		$this->descriptionlong = 'DoliConsigneDescLong';
-		$this->version = '2.1.6';
+		$this->version = '2.1.7';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-recycle';
 		$this->editor_name = 'jazzmasterdonkey';
