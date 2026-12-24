@@ -72,7 +72,7 @@ class ActionsDoliConsigne
 	 */
 	public function formObjectOptions($parameters, &$object, &$action)
 	{
-		global $langs;
+		global $conf, $langs;
 		if (!isset($parameters['context']) || !in_array('expeditioncard', explode(':', $parameters['context']))) {
 			return 0;
 		}
@@ -86,9 +86,9 @@ class ActionsDoliConsigne
 		$langs->load('doliconsigne@doliconsigne');
 		$out = '';
 		foreach ($f['cats'] as $c) {
-			$out .= '<div>'.dol_escape_htmltag($c['label']).' : '.$langs->trans('DepositDeliveredValue', price2num($c['delivered'], 'MS'), price($c['delivered'] * $c['unit'], 0, $langs, 1, -1, -1, $GLOBALS['conf']->currency));
+			$out .= '<div>'.dol_escape_htmltag($c['label']).' : '.$langs->trans('DepositDeliveredValue', price2num($c['delivered'], 'MS'), price($c['delivered'] * $c['unit'], 0, $langs, 1, -1, -1, $conf->currency));
 			if ($c['returned'] > 0) {
-				$out .= ' — '.$langs->trans('DepositReturnedValue', price2num($c['returned'], 'MS'), price($c['returned'] * $c['unit'], 0, $langs, 1, -1, -1, $GLOBALS['conf']->currency));
+				$out .= ' — '.$langs->trans('DepositReturnedValue', price2num($c['returned'], 'MS'), price($c['returned'] * $c['unit'], 0, $langs, 1, -1, -1, $conf->currency));
 			}
 			$out .= '</div>';
 		}
@@ -202,7 +202,7 @@ class ActionsDoliConsigne
 			}
 			$tmp = $file.'.doliconsigne.tmp';
 			$pdf->Output($tmp, 'F');
-			if (is_file($tmp) && filesize($tmp) > 0) {
+			if (dol_is_file($tmp) && dol_filesize($tmp) > 0) {
 				dol_move($tmp, $file, 0, 1, 0, 0);
 			}
 		} catch (Throwable $e) {
@@ -259,19 +259,13 @@ class ActionsDoliConsigne
 		global $conf;
 		$font = pdf_getPDFFont($outputlangs);
 		$size = pdf_getPDFFontSize($outputlangs);
-		$t = function ($key, $a = '', $b = '') use ($outputlangs) {
-			return $outputlangs->convToOutputCharset($outputlangs->transnoentitiesnoconv($key, $a, $b));
-		};
-		$money = function ($v) use ($outputlangs) {
-			return price($v, 0, $outputlangs, 1, -1, 2);
-		};
 		$pdf->SetDrawColor(128, 128, 128);
 		$pdf->SetFillColor(255, 255, 255);
 		$pdf->SetTextColor(0, 0, 0);
 		$pdf->Rect($x, $y, $w, $h, $mask ? 'DF' : 'D');
 		$pdf->SetFont($font, 'B', $size);
 		$pdf->SetXY($x + 2, $y + 1.5);
-		$pdf->MultiCell($w - 4, 4, $t('DepositZoneTitle'), 0, 'L');
+		$pdf->MultiCell($w - 4, 4, $this->zoneText($outputlangs, 'DepositZoneTitle'), 0, 'L');
 		$ry = $y + 7;
 		$anyReturned = false;
 		foreach ($fig['cats'] as $c) {
@@ -280,10 +274,10 @@ class ActionsDoliConsigne
 			$pdf->SetXY($x + 2, $ry);
 			$pdf->MultiCell(48, 4, $outputlangs->convToOutputCharset($c['label']), 0, 'L');
 			$pdf->SetXY($x + 50, $ry);
-			$pdf->MultiCell(40, 4, price2num($c['delivered'], 'MS').' x '.$money($c['unit']).' = '.$money($c['delivered'] * $c['unit']), 0, 'L');
+			$pdf->MultiCell(40, 4, price2num($c['delivered'], 'MS').' x '.$this->zoneMoney($outputlangs, $c['unit']).' = '.$this->zoneMoney($outputlangs, $c['delivered'] * $c['unit']), 0, 'L');
 			// Bottles returned [ ] x unit = [ ]
 			$pdf->SetXY($x + 90, $ry);
-			$pdf->MultiCell(24, 4, $t('DepositZoneReturnedShort'), 0, 'R');
+			$pdf->MultiCell(24, 4, $this->zoneText($outputlangs, 'DepositZoneReturnedShort'), 0, 'R');
 			if ($c['returned'] > 0) {
 				$anyReturned = true;
 				$pdf->SetFont($font, 'B', $size - 1);
@@ -294,11 +288,11 @@ class ActionsDoliConsigne
 			}
 			$pdf->SetFont($font, '', $size - 1);
 			$pdf->SetXY($x + 131, $ry);
-			$pdf->MultiCell(22, 4, 'x '.$money($c['unit']).' =', 0, 'C');
+			$pdf->MultiCell(22, 4, 'x '.$this->zoneMoney($outputlangs, $c['unit']).' =', 0, 'C');
 			if ($c['returned'] > 0) {
 				$pdf->SetFont($font, 'B', $size - 1);
 				$pdf->SetXY($x + 154, $ry);
-				$pdf->MultiCell(24, 4, $money($c['returned'] * $c['unit']), 0, 'C');
+				$pdf->MultiCell(24, 4, $this->zoneMoney($outputlangs, $c['returned'] * $c['unit']), 0, 'C');
 			} else {
 				$pdf->Rect($x + 154, $ry - 1, 24, 6);
 			}
@@ -307,14 +301,14 @@ class ActionsDoliConsigne
 		// Totals: delivered, and total to deduct
 		$pdf->SetFont($font, 'B', $size - 1);
 		$pdf->SetXY($x + 2, $ry);
-		$pdf->MultiCell(98, 4, $t('DepositZoneDelivered', price2num($fig['units'], 'MS'), $money($fig['amount']).' '.$conf->currency), 0, 'L');
+		$pdf->MultiCell(98, 4, $this->zoneText($outputlangs, 'DepositZoneDelivered', price2num($fig['units'], 'MS'), $this->zoneMoney($outputlangs, $fig['amount']).' '.$conf->currency), 0, 'L');
 		$pdf->SetFont($font, '', $size - 1);
 		$pdf->SetXY($x + 90, $ry);
-		$pdf->MultiCell(62, 4, $t('DepositZoneTotal'), 0, 'R');
+		$pdf->MultiCell(62, 4, $this->zoneText($outputlangs, 'DepositZoneTotal'), 0, 'R');
 		if ($fig['returned'] > 0) {
 			$pdf->SetFont($font, 'B', $size - 1);
 			$pdf->SetXY($x + 154, $ry);
-			$pdf->MultiCell(24, 4, $money($fig['returned_amount']), 0, 'C');
+			$pdf->MultiCell(24, 4, $this->zoneMoney($outputlangs, $fig['returned_amount']), 0, 'C');
 		} else {
 			$pdf->Rect($x + 154, $ry - 1, 24, 6);
 		}
@@ -323,7 +317,33 @@ class ActionsDoliConsigne
 		$pdf->MultiCell(11, 4, $conf->currency, 0, 'L');
 		$pdf->SetFont($font, '', $size - 2);
 		$pdf->SetXY($x + 2, $y + $h - 5);
-		$pdf->MultiCell($w - 4, 3, $t('DepositZoneFoot'), 0, 'L');
+		$pdf->MultiCell($w - 4, 3, $this->zoneText($outputlangs, 'DepositZoneFoot'), 0, 'L');
+	}
+
+	/**
+	 * Translated text in the character set of the PDF.
+	 *
+	 * @param  Translate $outputlangs Output language
+	 * @param  string    $key         Translation key
+	 * @param  string    $param1      First parameter of the text
+	 * @param  string    $param2      Second parameter of the text
+	 * @return string
+	 */
+	private function zoneText($outputlangs, $key, $param1 = '', $param2 = '')
+	{
+		return $outputlangs->convToOutputCharset($outputlangs->transnoentitiesnoconv($key, $param1, $param2));
+	}
+
+	/**
+	 * Amount with two decimals, without currency.
+	 *
+	 * @param  Translate $outputlangs Output language
+	 * @param  float     $amount      Amount
+	 * @return string
+	 */
+	private function zoneMoney($outputlangs, $amount)
+	{
+		return price($amount, 0, $outputlangs, 1, -1, 2);
 	}
 
 	/**

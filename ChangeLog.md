@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.8
+- Security: the actions of the *Deposit return* and setup pages are refused without a Dolibarr security token. A link prepared by someone else could create a credit note in the name of the user who clicked it.
+- Security: a user restricted to their own customers (or an external user) no longer sees the deposit balance of the other customers, and can no longer enter returned bottles or create a credit note for them.
+- The page *Deposit returned* refuses an invoice that is no longer a draft.
+- The setup button enabling the deposit for all customers only touches the third parties of the current entity (Multicompany).
+- Code aligned with the Dolibarr development rules.
+
 ## 2.1.7
 - README in French (README-fr.md), shown in Dolibarr to users in French. The English README is brought up to date.
 

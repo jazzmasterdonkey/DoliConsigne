@@ -53,6 +53,7 @@ NoDraftInvoice=Ce client n'a aucune facture brouillon : créer l'avoir à la pla
 DepositAppliedOnInvoice=Consigne déduite de la facture brouillon %s
 EnterDepositReturned=Consigne rendue
 DepositDeliveredShort=Consignées livrées
+DepositInvoiceNotDraft=Les bouteilles rendues ne peuvent être saisies que sur une facture brouillon.
 DepositNoShipment=Aucun bon de livraison avec consigne n'est lié. Pour un retour hors livraison, utiliser « Retour de consigne » dans le menu Facturation.
 DepositReturnedSaved=Consigne rendue enregistrée
 DepositReturnedPageHelp=Les valeurs sont enregistrées par catégorie. Les lignes « Retour … » des factures brouillon liées se mettent à jour toutes seules. « Rendues directement » : bouteilles rapportées hors livraison, comptées sur cette facture.
