@@ -23,6 +23,11 @@
 if (!defined('NOREQUIREMENU')) {
 	define('NOREQUIREMENU', '1');
 }
+// Every action of this page modifies data: Dolibarr must refuse it without a security token, whatever the setup and the HTTP method
+if (!defined('CSRFCHECK_WITH_TOKEN')) {
+	define('CSRFCHECK_WITH_TOKEN', '1');
+}
+
 $res = 0;
 if (!$res && !empty($_SERVER["CONTEXT_DOCUMENT_ROOT"])) {
 	$res = @include $_SERVER["CONTEXT_DOCUMENT_ROOT"]."/main.inc.php";
@@ -81,6 +86,9 @@ $cats = doliconsigneCategories($db);
 $direct = $valid ? doliconsigneInvoiceDirectReturns($db, $invoiceid) : array();
 $done = false;
 
+/*
+ * Actions
+ */
 if (($valid || $canCreate) && $action == 'save') {
 	$qtys = array();
 	foreach ($cats as $cid => $c) {

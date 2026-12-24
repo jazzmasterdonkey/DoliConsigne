@@ -646,11 +646,17 @@ function doliconsigneKeepAtBottom($db, $def, $docid)
 	if (!$misplaced) {
 		return;
 	}
-	usort($marked, function ($a, $b) {
-		return ((int) $a->special_code == DOLICONSIGNE_MARK_RETURN ? 1 : 0) - ((int) $b->special_code == DOLICONSIGNE_MARK_RETURN ? 1 : 0);
-	});
-	$rang = $maxOther;
+	$delivered = array();
+	$returned = array();
 	foreach ($marked as $o) {
+		if ((int) $o->special_code == DOLICONSIGNE_MARK_RETURN) {
+			$returned[] = $o;
+		} else {
+			$delivered[] = $o;
+		}
+	}
+	$rang = $maxOther;
+	foreach (array_merge($delivered, $returned) as $o) {
 		$rang++;
 		$db->query("UPDATE ".MAIN_DB_PREFIX.$def['det']." SET rang = ".((int) $rang)." WHERE rowid = ".((int) $o->rowid));
 	}
@@ -658,12 +664,15 @@ function doliconsigneKeepAtBottom($db, $def, $docid)
 
 /**
  * Deposit balance per customer: invoiced minus credited, validated invoices only.
+ * Limited to the customers the user may see: an external user sees their own company, a user without
+ * the permission to see all third parties sees the customers they are the sales representative of.
  *
  * @param  DoliDB $db    Database handler
+ * @param  User   $user  Current user
  * @param  int    $socid Restrict to one third party (0 = all)
  * @return array
  */
-function doliconsigneBalances($db, $socid = 0)
+function doliconsigneBalances($db, $user, $socid = 0)
 {
 	$ids = doliconsigneDepositProductIds($db);
 	if (empty($ids)) {
@@ -678,6 +687,13 @@ function doliconsigneBalances($db, $socid = 0)
 	$sql .= " WHERE d.fk_product IN (".implode(',', array_map('intval', $ids)).")";
 	if ($socid > 0) {
 		$sql .= " AND f.fk_soc = ".((int) $socid);
+	}
+	if ($user->socid > 0) {
+		$sql .= " AND f.fk_soc = ".((int) $user->socid);
+	} elseif (!$user->hasRight('societe', 'client', 'voir')) {
+		$userids = getDolGlobalInt('MAIN_SEE_SUBORDINATES') ? $user->getAllChildIds(1) : array($user->id);
+		$sql .= " AND EXISTS (SELECT sc.fk_soc FROM ".MAIN_DB_PREFIX."societe_commerciaux as sc";
+		$sql .= " WHERE sc.fk_soc = f.fk_soc AND sc.fk_user IN (".$db->sanitize(implode(',', $userids))."))";
 	}
 	$sql .= " GROUP BY f.fk_soc, s.nom ORDER BY solde DESC";
 	$out = array();
@@ -877,7 +893,7 @@ function doliconsignePayPosRefund($db, $user, $invoiceId, $terminal, $pay, $acco
  */
 function doliconsigneAdminPrepareHead()
 {
-	global $langs;
+	global $conf, $langs;
 	$langs->load('doliconsigne@doliconsigne');
 	$h = 0;
 	$head = array();
@@ -889,7 +905,7 @@ function doliconsigneAdminPrepareHead()
 	$head[$h][1] = $langs->trans('About');
 	$head[$h][2] = 'about';
 	$h++;
-	complete_head_from_modules($GLOBALS['conf'], $langs, null, $head, $h, 'doliconsigne@doliconsigne');
-	complete_head_from_modules($GLOBALS['conf'], $langs, null, $head, $h, 'doliconsigne@doliconsigne', 'remove');
+	complete_head_from_modules($conf, $langs, null, $head, $h, 'doliconsigne@doliconsigne');
+	complete_head_from_modules($conf, $langs, null, $head, $h, 'doliconsigne@doliconsigne', 'remove');
 	return $head;
 }

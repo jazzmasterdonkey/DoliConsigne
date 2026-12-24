@@ -53,6 +53,7 @@ NoDraftInvoice=This customer has no draft invoice: create the credit note instea
 DepositAppliedOnInvoice=Deposit deducted from draft invoice %s
 EnterDepositReturned=Deposit returned
 DepositDeliveredShort=Deposit delivered
+DepositInvoiceNotDraft=The returned bottles can only be entered on a draft invoice.
 DepositNoShipment=No delivery note with deposit is linked. For a return outside a delivery, use "Deposit return" in the Billing menu.
 DepositReturnedSaved=Deposit returned saved
 DepositReturnedPageHelp=Values are saved per category. The "Return ..." lines of the linked draft invoices update by themselves. "Returned directly": bottles brought back outside a delivery, counted on this invoice.
