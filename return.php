@@ -20,6 +20,11 @@
  * \ingroup    doliconsigne
  * \brief      Creates a draft credit note refunding the deposit of returned bottles
  */
+// Every action of this page modifies data: Dolibarr must refuse it without a security token, whatever the setup and the HTTP method
+if (!defined('CSRFCHECK_WITH_TOKEN')) {
+	define('CSRFCHECK_WITH_TOKEN', '1');
+}
+
 $res = 0;
 if (!$res && !empty($_SERVER["CONTEXT_DOCUMENT_ROOT"])) {
 	$res = @include $_SERVER["CONTEXT_DOCUMENT_ROOT"]."/main.inc.php";
@@ -51,6 +56,13 @@ if (!isModEnabled('doliconsigne') || !$user->hasRight('doliconsigne', 'creer')) 
 
 $action = GETPOST('action', 'aZ09');
 $socid = GETPOSTINT('socid');
+
+// Users restricted to their own customers, and external users, must not work on the other ones
+// (restrictedArea() would also require the permission to create third parties for the action "create" of this page)
+if ($socid > 0 && !checkUserAccessToObject($user, array('societe'), $socid, '&societe')) {
+	accessforbidden();
+}
+
 $cats = array();
 foreach (doliconsigneCategories($db) as $c) {
 	if ($c->active) {
@@ -58,6 +70,9 @@ foreach (doliconsigneCategories($db) as $c) {
 	}
 }
 
+/*
+ * Actions
+ */
 if (($action == 'create' || $action == 'todraft') && $socid > 0) {
 	$soc = new Societe($db);
 	$soc->fetch($socid);
@@ -85,6 +100,7 @@ if (($action == 'create' || $action == 'todraft') && $socid > 0) {
 		$sqld = "SELECT rowid FROM ".MAIN_DB_PREFIX."facture";
 		$sqld .= " WHERE fk_soc = ".((int) $socid)." AND fk_statut = 0 AND type = 0 AND entity IN (".getEntity('invoice').")";
 		$sqld .= " ORDER BY rowid DESC";
+		$sqld .= $db->plimit(1);
 		$resd = $db->query($sqld);
 		$draft = $resd ? $db->fetch_object($resd) : null;
 		if (!$draft) {

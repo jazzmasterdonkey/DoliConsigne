@@ -20,6 +20,11 @@
  * \ingroup    doliconsigne
  * \brief      Entry of the deposit bottles returned, from a delivery note or from a draft invoice
  */
+// Every action of this page modifies data: Dolibarr must refuse it without a security token, whatever the setup and the HTTP method
+if (!defined('CSRFCHECK_WITH_TOKEN')) {
+	define('CSRFCHECK_WITH_TOKEN', '1');
+}
+
 $res = 0;
 if (!$res && !empty($_SERVER["CONTEXT_DOCUMENT_ROOT"])) {
 	$res = @include $_SERVER["CONTEXT_DOCUMENT_ROOT"]."/main.inc.php";
@@ -33,6 +38,7 @@ if (!$res && file_exists("../../main.inc.php")) {
 if (!$res) {
 	die("Include of main fails");
 }
+require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
 require_once DOL_DOCUMENT_ROOT.'/expedition/class/expedition.class.php';
 dol_include_once('/doliconsigne/lib/doliconsigne.lib.php');
 
@@ -51,10 +57,16 @@ $action = GETPOST('action', 'aZ09');
 $shipid = GETPOSTINT('shipid');
 $facid = GETPOSTINT('facid');
 
+$editable = true;
 if ($facid > 0) {
+	restrictedArea($user, 'facture', $facid, '', '', 'fk_soc', 'rowid');
+	// Same condition as the button of the invoice card: a validated invoice must not be modified
+	$invoice = new Facture($db);
+	$editable = ($invoice->fetch($facid) > 0 && (int) $invoice->status === Facture::STATUS_DRAFT && (int) $invoice->type === Facture::TYPE_STANDARD);
 	$shipments = doliconsigneInvoiceShipments($db, $facid);
 	$backurl = DOL_URL_ROOT.'/compta/facture/card.php?facid='.$facid;
 } elseif ($shipid > 0) {
+	restrictedArea($user, 'expedition', $shipid, '');
 	$shipments = array($shipid);
 	$backurl = DOL_URL_ROOT.'/expedition/card.php?id='.$shipid;
 } else {
@@ -85,7 +97,10 @@ if ($facid > 0) {
 	$direct = doliconsigneInvoiceDirectReturns($db, $facid);
 }
 
-if ($action == 'save') {
+/*
+ * Actions
+ */
+if ($action == 'save' && $editable) {
 	$error = 0;
 	foreach ($rows as $r) {
 		list($exp, $fig) = $r;
@@ -123,7 +138,9 @@ if ($action == 'save') {
 llxHeader('', $langs->trans('EnterDepositReturned'));
 print load_fiche_titre($langs->trans('EnterDepositReturned'), '', 'fa-recycle');
 
-if (empty($rows) && $facid <= 0) {
+if (!$editable) {
+	print '<div class="warning">'.$langs->trans('DepositInvoiceNotDraft').'</div>';
+} elseif (empty($rows) && $facid <= 0) {
 	print '<div class="warning">'.$langs->trans('DepositNoShipment').'</div>';
 } else {
 	print '<form method="POST" action="'.$_SERVER['PHP_SELF'].'">';

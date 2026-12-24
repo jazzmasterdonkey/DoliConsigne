@@ -20,6 +20,11 @@
  * \ingroup    doliconsigne
  * \brief      Setup page of the module DoliConsigne
  */
+// Every action of this page modifies data: Dolibarr must refuse it without a security token, whatever the setup and the HTTP method
+if (!defined('CSRFCHECK_WITH_TOKEN')) {
+	define('CSRFCHECK_WITH_TOKEN', '1');
+}
+
 $res = 0;
 if (!$res && !empty($_SERVER["CONTEXT_DOCUMENT_ROOT"])) {
 	$res = @include $_SERVER["CONTEXT_DOCUMENT_ROOT"]."/main.inc.php";
@@ -54,6 +59,9 @@ if (!$user->admin) {
 
 $action = GETPOST('action', 'aZ09');
 
+/*
+ * Actions
+ */
 if ($action == 'save') {
 	$error = 0;
 	$error += dolibarr_set_const($db, 'DOLICONSIGNE_AUTO', GETPOSTINT('auto') ? 1 : 0, 'chaine', 0, '', $conf->entity) > 0 ? 0 : 1;
@@ -79,9 +87,9 @@ if ($action == 'save') {
 if ($action == 'enableall') {
 	// Switch the deposit on for every existing third party that has no value yet
 	$db->begin();
-	$ok = $db->query("UPDATE ".MAIN_DB_PREFIX."societe_extrafields SET doliconsigne_actif = 1 WHERE doliconsigne_actif IS NULL");
+	$ok = $db->query("UPDATE ".MAIN_DB_PREFIX."societe_extrafields SET doliconsigne_actif = 1 WHERE doliconsigne_actif IS NULL AND fk_object IN (SELECT s.rowid FROM ".MAIN_DB_PREFIX."societe as s WHERE s.entity IN (".getEntity('societe')."))");
 	if ($ok) {
-		$ok = $db->query("INSERT INTO ".MAIN_DB_PREFIX."societe_extrafields (fk_object, doliconsigne_actif) SELECT s.rowid, 1 FROM ".MAIN_DB_PREFIX."societe as s LEFT JOIN ".MAIN_DB_PREFIX."societe_extrafields as e ON e.fk_object = s.rowid WHERE e.rowid IS NULL AND s.client IN (1, 2, 3)");
+		$ok = $db->query("INSERT INTO ".MAIN_DB_PREFIX."societe_extrafields (fk_object, doliconsigne_actif) SELECT s.rowid, 1 FROM ".MAIN_DB_PREFIX."societe as s LEFT JOIN ".MAIN_DB_PREFIX."societe_extrafields as e ON e.fk_object = s.rowid WHERE e.rowid IS NULL AND s.client IN (1, 2, 3) AND s.entity IN (".getEntity('societe').")");
 	}
 	if ($ok) {
 		$db->commit();

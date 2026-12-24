@@ -47,11 +47,14 @@ if (!isModEnabled('doliconsigne') || !$user->hasRight('doliconsigne', 'lire')) {
 	accessforbidden();
 }
 
+/*
+ * View
+ */
 llxHeader('', $langs->trans('DepositBalance'));
 print load_fiche_titre($langs->trans('DepositBalance'), '', 'fa-recycle');
 print '<div class="opacitymedium">'.$langs->trans('DepositBalanceHelp').'</div><br>';
 
-$rows = doliconsigneBalances($db);
+$rows = doliconsigneBalances($db, $user);
 print '<div class="div-table-responsive"><table class="noborder centpercent">';
 print '<tr class="liste_titre"><td>'.$langs->trans('ThirdParty').'</td><td class="right">'.$langs->trans('DepositInvoiced').'</td>';
 print '<td class="right">'.$langs->trans('DepositRefunded').'</td><td class="right">'.$langs->trans('DepositBalanceCol').'</td></tr>';

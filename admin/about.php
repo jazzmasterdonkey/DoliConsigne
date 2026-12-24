@@ -37,6 +37,7 @@ if (!$res) {
 	die("Include of main fails");
 }
 require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
+require_once DOL_DOCUMENT_ROOT.'/core/lib/files.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/core/lib/parsemd.lib.php';
 dol_include_once('/doliconsigne/lib/doliconsigne.lib.php');
 
@@ -50,6 +51,9 @@ if (!$user->admin) {
 	accessforbidden();
 }
 
+/*
+ * View
+ */
 llxHeader('', $langs->trans('DoliConsigneAbout'));
 $linkback = '<a href="'.DOL_URL_ROOT.'/admin/modules.php?restore_lastsearch_values=1">'.$langs->trans('BackToModuleList').'</a>';
 print load_fiche_titre($langs->trans('DoliConsigneSetup'), $linkback, 'title_setup');
@@ -57,14 +61,14 @@ print dol_get_fiche_head(doliconsigneAdminPrepareHead(), 'about', $langs->trans(
 
 // Same order as Dolibarr: README-la_LA.md, README-la.md, then README.md
 $readme = dol_buildpath('/doliconsigne/README.md', 0);
-foreach (array($langs->defaultlang, substr($langs->defaultlang, 0, 2)) as $code) {
+foreach (array($langs->defaultlang, dol_substr($langs->defaultlang, 0, 2)) as $code) {
 	$translated = dol_buildpath('/doliconsigne/README-'.$code.'.md', 0);
-	if (file_exists($translated)) {
+	if (dol_is_file($translated)) {
 		$readme = $translated;
 		break;
 	}
 }
-if (file_exists($readme)) {
+if (dol_is_file($readme)) {
 	print dolMd2Html(file_get_contents($readme));
 }
 
