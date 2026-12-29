@@ -1,0 +1,4 @@
+# Files kept out of the module zip
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
